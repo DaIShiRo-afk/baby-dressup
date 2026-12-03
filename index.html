@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffe4ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>あかちゃん きせかえ</title>
+<style>
+  :root {
+    --pink: #ff8fb1;
+    --pink-d: #f06292;
+    --pink-l: #ffe4ee;
+    --mint: #bdeedd;
+    --cream: #fff8ef;
+    --lav: #e6dcff;
+    --ink: #6b4a5a;
+    --shadow: 0 6px 0 #f7c3d4;
+    --font: "Hiragino Maru Gothic ProN", "Zen Maru Gothic", "M PLUS Rounded 1c", "Kosugi Maru", "Arial Rounded MT Bold", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 18%, #fff 0 6px, transparent 7px) 0 0 / 46px 46px,
+      radial-gradient(circle at 70% 60%, #ffd6e4 0 5px, transparent 6px) 0 0 / 58px 58px,
+      linear-gradient(160deg, #ffe4ee 0%, #fff3e0 50%, #e3f7ef 100%);
+    overscroll-behavior: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  .app {
+    max-width: 480px; margin: 0 auto; height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px);
+    gap: 10px;
+  }
+  header { text-align: center; }
+  h1 {
+    margin: 0; font-size: 22px; letter-spacing: .08em; color: var(--pink-d);
+    text-shadow: 2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff;
+  }
+  h1 .b { display: inline-block; animation: bob 2.4s ease-in-out infinite; }
+  h1 .b:nth-child(2n) { animation-delay: .3s; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+
+  .stage-wrap { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; }
+  .stage {
+    position: relative; height: 100%; max-width: 100%; aspect-ratio: 2 / 3;
+    border-radius: 28px; overflow: hidden; background: #fff;
+    border: 5px solid #fff; box-shadow: 0 8px 0 #f7c3d4, 0 14px 28px rgba(240, 98, 146, .18);
+    touch-action: none;
+  }
+  .stage .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s; }
+  .doll {
+    position: absolute; left: 50%; bottom: 3%; height: 80%; aspect-ratio: 533 / 900;
+    transform: translateX(-50%);
+  }
+  .doll img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+  .doll .cloth { cursor: grab; }
+  .doll.pop { transform-origin: 50% 100%; animation: doll-pop .38s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes doll-pop {
+    0% { transform: translateX(-50%) scale(.92); }
+    60% { transform: translateX(-50%) scale(1.04); }
+    100% { transform: translateX(-50%) scale(1); }
+  }
+  @keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+  .hint {
+    position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+    background: rgba(255, 255, 255, .88); padding: 5px 12px; border-radius: 999px;
+    font-size: 12px; white-space: nowrap; transition: opacity .5s; pointer-events: none;
+  }
+  .hint.hide { opacity: 0; }
+  .sparkles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .sparkles span {
+    position: absolute; font-size: 20px; animation: spark .9s ease-out forwards;
+  }
+  @keyframes spark {
+    0% { transform: translate(0, 0) scale(.3); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; }
+  }
+
+  .actions { display: flex; gap: 8px; justify-content: center; }
+  .btn {
+    font: inherit; font-size: 14px; font-weight: bold; color: var(--ink);
+    border: 3px solid #fff; border-radius: 999px; padding: 8px 14px;
+    background: var(--cream); box-shadow: 0 4px 0 #f1cbd8; cursor: pointer;
+    transition: transform .1s, box-shadow .1s;
+  }
+  .btn:active { transform: translateY(3px) scale(.96); box-shadow: 0 1px 0 #f1cbd8; }
+  .btn.pink { background: var(--pink); color: #fff; box-shadow: 0 4px 0 var(--pink-d); }
+  .btn.pink:active { box-shadow: 0 1px 0 var(--pink-d); }
+  .btn.mint { background: var(--mint); box-shadow: 0 4px 0 #8fd6be; }
+  .btn.mint:active { box-shadow: 0 1px 0 #8fd6be; }
+
+  .panel {
+    flex: 0 0 auto; background: rgba(255, 255, 255, .78); border: 3px solid #fff;
+    border-radius: 26px; padding: 10px; box-shadow: var(--shadow);
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tab {
+    flex: 1; font: inherit; font-size: 14px; font-weight: bold; color: var(--ink);
+    border: 0; border-radius: 16px; padding: 9px 4px; background: #fdf0f4; cursor: pointer;
+    transition: background .2s, transform .15s;
+  }
+  .tab .ic { display: block; font-size: 20px; line-height: 1.1; }
+  .tab[aria-selected="true"] { background: var(--pink); color: #fff; transform: translateY(-2px); box-shadow: 0 3px 0 var(--pink-d); }
+  .tab:nth-child(2)[aria-selected="true"] { background: #b9a4ff; box-shadow: 0 3px 0 #9580ea; }
+  .tab:nth-child(3)[aria-selected="true"] { background: #6fd3b0; box-shadow: 0 3px 0 #4fb894; }
+
+  .grid {
+    display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto);
+    grid-auto-columns: calc((100% - 24px) / 4.4); gap: 8px;
+    overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 6px;
+    scrollbar-width: none;
+  }
+  .grid::-webkit-scrollbar { display: none; }
+  .grid.one-row { grid-template-rows: auto; }
+  .item {
+    position: relative; scroll-snap-align: start; aspect-ratio: 1; border-radius: 18px;
+    border: 3px solid transparent; background: var(--cream); padding: 4px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform .15s, border-color .15s;
+  }
+  .item:active { transform: scale(.92); }
+  .item img { width: 100%; height: 78%; object-fit: contain; pointer-events: none; }
+  .item .nm { font-size: 10px; line-height: 1.2; white-space: nowrap; }
+  .item.bgitem { padding: 0; overflow: hidden; aspect-ratio: 2 / 3; }
+  .item.bgitem img { height: 100%; object-fit: cover; border-radius: 14px; }
+  .item.bgitem .nm { position: absolute; bottom: 4px; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 999px; }
+  .item .none { font-size: 26px; height: 78%; display: flex; align-items: center; }
+  .item[aria-pressed="true"] { border-color: var(--pink); background: var(--pink-l); }
+  .item[aria-pressed="true"]::after {
+    content: "♥"; position: absolute; top: -7px; right: -5px; width: 22px; height: 22px;
+    border-radius: 50%; background: var(--pink); color: #fff; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
+  }
+  .grid[data-kind="bg"] { grid-auto-columns: calc((100% - 32px) / 5); grid-template-rows: auto; }
+  .grid[data-kind="baby"] { grid-template-rows: auto; grid-auto-columns: calc((100% - 32px) / 5); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px);
+    transform: translate(-50%, 30px); opacity: 0; background: #fff; color: var(--pink-d);
+    font-weight: bold; padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.12);
+    transition: all .3s; pointer-events: none; z-index: 9;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+    background: rgba(255, 228, 238, .86); backdrop-filter: blur(4px); padding: 20px;
+  }
+  .modal.open { display: flex; }
+  .modal .card {
+    background: #fff; border-radius: 28px; padding: 14px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%;
+    animation: pop .35s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  .modal img { max-height: 62dvh; max-width: 100%; border-radius: 18px; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
+  .modal p { margin: 0; font-size: 13px; text-align: center; }
+  .modal .row { display: flex; gap: 8px; }
+
+  @media (max-height: 640px) {
+    h1 { font-size: 18px; }
+    .tab .ic { display: inline; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><span class="b">あ</span><span class="b">か</span><span class="b">ち</span><span class="b">ゃ</span><span class="b">ん</span> <span class="b">き</span><span class="b">せ</span><span class="b">か</span><span class="b">え</span> <span class="b">🍼</span></h1>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <img class="bg" id="bg" alt="">
+      <div class="doll" id="doll">
+        <img class="baby" id="baby" alt="">
+        <img class="cloth" id="cloth" alt="">
+      </div>
+      <div class="sparkles" id="sparkles"></div>
+      <div class="hint" id="hint">👆 ふくを ゆびで うごかせるよ</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn pink" id="random">🎲 おまかせ</button>
+    <button class="btn mint" id="save">📸 ほぞん</button>
+    <button class="btn" id="reset">↺ ふくの いち</button>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-kind="baby" aria-selected="true"><span class="ic">👶</span>あかちゃん</button>
+      <button class="tab" role="tab" data-kind="cloth" aria-selected="false"><span class="ic">👗</span>おようふく</button>
+      <button class="tab" role="tab" data-kind="bg" aria-selected="false"><span class="ic">🏞️</span>はいけい</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal">
+  <div class="card">
+    <img id="shot" alt="きせかえの しゃしん">
+    <p>📱 しゃしんを ながおしでも ほぞんできるよ</p>
+    <div class="row">
+      <button class="btn pink" id="dl">💾 ほぞんする</button>
+      <button class="btn" id="close">とじる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  baby: ["はると", "めい", "エマ", "ルカ", "こはる"],
+  cloth: ["ワンピース", "オーバーオール", "ひよこ", "セーラー", "いちご", "バレリーナ", "くまさん", "じんべい", "サンタ", "きょうりゅう"],
+  bg: ["こどもべや", "おはなばたけ", "ほしぞら", "うみ", "おかしのくに"],
+};
+// 足を通す穴が外側にあるロンパース。着せる時は足を広げた赤ちゃん画像を使う
+const WIDE_LEGS = [2, 3, 4, 7, 8, 10];
+const babySrc = () => WIDE_LEGS.includes(state.cloth)
+  ? `assets/babies/${state.baby}w.webp${V}` : src.baby(state.baby);
+const V = "?v=8";
+const src = {
+  baby: i => `assets/babies/${i}.webp${V}`,
+  cloth: i => `assets/clothes/${i}.webp${V}`,
+  bg: i => `assets/bg/${i}.webp${V}`,
+};
+const thumb = {
+  baby: i => `assets/babies/${i}_t.webp${V}`,
+  cloth: i => `assets/clothes/${i}_t.webp${V}`,
+  bg: i => `assets/bg/${i}_t.webp${V}`,
+};
+
+const $ = id => document.getElementById(id);
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem("kisekae")); } catch (e) {}
+const state = saved || { baby: 1, cloth: 1, bg: 1, dx: 0, dy: 0 };
+let tab = "baby";
+
+function persist() { try { localStorage.setItem("kisekae", JSON.stringify(state)); } catch (e) {} }
+
+function render(changed) {
+  $("baby").src = babySrc();
+  $("bg").src = src.bg(state.bg);
+  const cloth = $("cloth");
+  cloth.style.display = state.cloth ? "" : "none";
+  if (state.cloth) cloth.src = src.cloth(state.cloth);
+  cloth.style.transform = `translate(${state.dx}%, ${state.dy}%)`;
+  if (changed && changed !== "bg") {
+    const d = $("doll");
+    d.classList.remove("pop"); void d.offsetWidth; d.classList.add("pop");
+    sparkle();
+  }
+  persist();
+}
+
+function buildGrid() {
+  const g = $("grid");
+  g.dataset.kind = tab;
+  g.innerHTML = "";
+  const items = DATA[tab].map((nm, k) => ({ id: k + 1, nm }));
+  if (tab === "cloth") items.unshift({ id: 0, nm: "なし" });
+  for (const it of items) {
+    const b = document.createElement("button");
+    b.className = "item" + (tab === "bg" ? " bgitem" : "");
+    b.setAttribute("aria-pressed", state[tab] === it.id);
+    b.innerHTML = it.id === 0
+      ? `<span class="none">🚫</span><span class="nm">${it.nm}</span>`
+      : `<img src="${thumb[tab](it.id)}" alt="" loading="lazy"><span class="nm">${it.nm}</span>`;
+    b.onclick = () => {
+      state[tab] = it.id;
+      if (tab === "cloth") { state.dx = 0; state.dy = 0; }
+      g.querySelectorAll(".item").forEach(x => x.setAttribute("aria-pressed", x === b));
+      render(tab);
+    };
+    g.appendChild(b);
+  }
+}
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  tab = t.dataset.kind;
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t));
+  buildGrid();
+});
+
+function sparkle() {
+  const box = $("sparkles");
+  const icons = ["✨", "💖", "⭐", "🌸", "💫"];
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement("span");
+    s.textContent = icons[i % icons.length];
+    const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 60;
+    s.style.left = 45 + Math.random() * 10 + "%";
+    s.style.top = 45 + Math.random() * 10 + "%";
+    s.style.setProperty("--dx", Math.cos(a) * r + "px");
+    s.style.setProperty("--dy", Math.sin(a) * r + "px");
+    box.appendChild(s);
+    setTimeout(() => s.remove(), 950);
+  }
+}
+
+// 服のドラッグ（ずれた時の微調整用）
+let drag = null;
+const stage = $("stage");
+stage.addEventListener("pointerdown", e => {
+  if (!state.cloth) return;
+  const r = $("doll").getBoundingClientRect();
+  drag = { x: e.clientX, y: e.clientY, dx: state.dx, dy: state.dy, w: r.width, h: r.height };
+  stage.setPointerCapture(e.pointerId);
+  $("hint").classList.add("hide");
+});
+stage.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const clamp = v => Math.max(-25, Math.min(25, v));
+  state.dx = clamp(drag.dx + (e.clientX - drag.x) / drag.w * 100);
+  state.dy = clamp(drag.dy + (e.clientY - drag.y) / drag.h * 100);
+  $("cloth").style.transform = `translate(${state.dx}%, ${state.dy}%)`;
+});
+const endDrag = () => { if (drag) { drag = null; persist(); } };
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+setTimeout(() => $("hint").classList.add("hide"), 4000);
+
+$("reset").onclick = () => { state.dx = 0; state.dy = 0; render("reset"); };
+
+$("random").onclick = () => {
+  const pick = n => 1 + Math.floor(Math.random() * n);
+  state.baby = pick(5); state.cloth = pick(10); state.bg = pick(5); state.dx = 0; state.dy = 0;
+  buildGrid();
+  render("random");
+};
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+const load = s => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = s; });
+
+let shotBlob = null;
+let downloadsP = null;
+const getDownloads = () => window.claude ? (downloadsP ||= window.claude.use("downloads").catch(() => null)) : Promise.resolve(null);
+
+$("save").onclick = async () => {
+  getDownloads();
+  const W = 768, H = 1152;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const [bg, baby, cloth] = await Promise.all([
+    load(src.bg(state.bg)), load(babySrc()), state.cloth ? load(src.cloth(state.cloth)) : null,
+  ]);
+  x.drawImage(bg, 0, 0, W, H);
+  const dh = H * 0.8, dw = dh * 533 / 900, dx = (W - dw) / 2, dy = H * 0.97 - dh;
+  x.drawImage(baby, dx, dy, dw, dh);
+  if (cloth) x.drawImage(cloth, dx + dw * state.dx / 100, dy + dh * state.dy / 100, dw, dh);
+  shotBlob = await new Promise(ok => c.toBlob(ok, "image/png"));
+  $("shot").src = c.toDataURL("image/png");
+  $("modal").classList.add("open");
+};
+
+$("dl").onclick = async () => {
+  const name = "kisekae.png";
+  const downloads = await getDownloads();
+  try {
+    if (downloads) await downloads.save({ filename: name, data: shotBlob });
+    else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(shotBlob); a.download = name; a.click();
+    }
+    toast("📸 ほぞんしたよ！");
+  } catch (e) {
+    toast("ながおしで ほぞんしてね");
+  }
+};
+$("close").onclick = () => $("modal").classList.remove("open");
+$("modal").onclick = e => { if (e.target.id === "modal") $("modal").classList.remove("open"); };
+
+buildGrid();
+render();
+for (let i = 1; i <= 5; i++) { new Image().src = `assets/babies/${i}w.webp${V}`; new Image().src = src.baby(i); }
+</script>
+</body>
+</html>
